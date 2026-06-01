@@ -4,14 +4,6 @@ title: "Daily feedback: "
 labels: ["daily-feedback"]
 body:
   - type: input
-    id: date
-    attributes:
-      label: date
-      description: Date for this feedback, in YYYY-MM-DD.
-      placeholder: "2026-05-28"
-    validations:
-      required: true
-  - type: input
     id: weight_kg
     attributes:
       label: weight_kg

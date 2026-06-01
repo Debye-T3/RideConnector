@@ -56,7 +56,25 @@ class FakePush:
 
 
 class FakeGitHub:
-    pass
+    def __init__(self) -> None:
+        self.comments: list[tuple[int, str]] = []
+        self.closed: list[int] = []
+
+    def get_issue(self, issue_number: int) -> dict:
+        return {
+            "number": issue_number,
+            "created_at": "2026-05-27T23:30:00Z",
+            "body": """### weight_kg
+
+71.4
+""",
+        }
+
+    def comment_issue(self, issue_number: int, body: str) -> None:
+        self.comments.append((issue_number, body))
+
+    def close_issue(self, issue_number: int) -> None:
+        self.closed.append(issue_number)
 
 
 def make_settings(tmp_path) -> Settings:
@@ -91,6 +109,14 @@ def make_service(
         push_service=push,
     )
     return service, intervals, generator, push
+
+
+def test_handle_issue_uses_created_at_as_feedback_date_in_timezone(tmp_path) -> None:
+    service, intervals, _, _ = make_service(tmp_path)
+
+    service.handle_issue(1)
+
+    assert intervals.updated_weight == (date(2026, 5, 28), 71.4)
 
 
 def test_feedback_service_writes_weight_but_stays_silent_for_normal_feedback(tmp_path) -> None:

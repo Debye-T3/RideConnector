@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from ride_connector.ai import BriefingGenerator
 from ride_connector.config import Settings
@@ -63,7 +64,8 @@ class FeedbackService:
 
     def handle_issue(self, issue_number: int) -> None:
         issue = self.github_client.get_issue(issue_number)
-        feedback = parse_issue_form_body(str(issue.get("body", "")))
+        feedback_date = issue_created_date(str(issue.get("created_at", "")), self.settings.timezone)
+        feedback = parse_issue_form_body(str(issue.get("body", "")), feedback_date)
         try:
             result = self.process_feedback(feedback)
         except Exception as exc:
@@ -177,3 +179,18 @@ def latest_wellness_value(wellness: list[WellnessEntry], field_name: str) -> flo
         if value is not None:
             return value
     return None
+
+
+def issue_created_date(created_at: str, timezone_name: str) -> date:
+    raw = created_at.strip()
+    if not raw:
+        raise ValueError("GitHub issue created_at is missing")
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        created = datetime.fromisoformat(raw)
+    except ValueError as exc:
+        raise ValueError("GitHub issue created_at is invalid") from exc
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    return created.astimezone(ZoneInfo(timezone_name)).date()
